@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mind Tree - 即时培育</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Zhi+Mang+Xing&family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+
+<div id="intro-screen">
+    <div id="ink-tree-bg"></div>
+    <div class="intro-content">
+        <h1 class="main-title">种一棵树吧</h1>
+        <p class="sub-text">
+            当你在不同选择间徘徊时，<br>
+            Mind Tree会陪你把散落的想法轻轻种进土壤。<br>
+            让它们慢慢生长成一棵独属于你的树。
+        </p>
+        <button class="start-btn" onclick="triggerIntroTransition()">开始种树 ➔</button>
+    </div>
+</div>
+
+<div id="sowing-page" class="hidden">
+    <div id="sowing-visual" class="hidden">
+        <div class="hand-image"></div>
+        <div class="falling-seeds"></div>
+    </div>
+    <h1 class="page-title">播种</h1>
+    <div class="sowing-footer">
+        <div class="footer-mountain-bg"></div>
+        <div id="sowing-state-1">
+            <p class="guide-text">最近，有什么事情一直停在你心里？<br>只需自然地说出或写下此刻浮现在脑海中的念头。</p>
+            <button class="pill-btn" onclick="startSharing()">开始分享</button>
+        </div>
+        <div id="sowing-state-2" class="hidden">
+            <p class="guide-text-small">点击麦克风说出你的困境，或在输入框中写下你的困境</p>
+            <div class="input-pill-box">
+                <input type="text" id="sowing-input" placeholder="让我放不下的是......">
+            </div>
+            <button class="pill-btn" onclick="submitSowing()">结束分享</button>
+        </div>
+        <div class="close-btn">✖</div>
+    </div>
+</div>
+
+<div id="stage-options" class="stage hidden">
+    <div class="option-overlay">
+        <div class="option-content">
+            <button class="close-btn" onclick="closeOptions()">✖</button>
+            <h1>你的念头已经落入土壤，它会成为这棵树生长的起点。</h1>
+            <p>关于这件事，你还有什么想补充的吗？</p>
+
+            <div class="option-buttons" id="option-btn-group">
+                <button class="pill-btn" onclick="handleSupplement('no')">暂时没有了，继续生长</button>
+                <button class="pill-btn" onclick="handleSupplement('yes')">继续补充</button>
+            </div>
+
+            <div id="supplement-input-wrapper" class="hidden">
+                <div class="input-pill-box" style="width: 90%; max-width: 500px;">
+                    <input type="text" id="sowing-supplement" placeholder="补充一点想法...">
+                </div>
+                <button class="pill-btn" onclick="handleSupplement('submit')">完成补充，继续生长</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== 种子发芽生根全屏过渡  ===== -->
+<div id="stage-germination" class="stage hidden">
+    <div class="germination-layer seed-drop"></div>
+    <div class="germination-layer seed-root"></div>
+</div>
+
+
+<div id="rooting-page" class="hidden">
+
+    <div class="trash-can" id="trash-can"></div>
+
+    <div class="root-title">根据你播撒的种子，我猜测它可能和这些原因有关。</div>
+
+    <!-- 文字说明区 (放在种子的下方) -->
+    <div class="root-center-wrapper">
+        <div class="root-desc">
+            <p>如有不符合现实情况的原因，<br>可自由编辑 / 直接丢弃。</p>
+            <p class="sub-text">最后留在土壤里的原因，<br>它会继续陪这棵树向下生长。</p>
+        </div>
+    </div>
+
+    <!-- 悬浮气泡 (以画面中的“种子”为中心发散) -->
+    <div id="bubble-container"></div>
+
+    <div class="rooting-footer">
+        <button class="pill-btn supplement-btn" onclick="handleSupplement('yes')">继续补充</button>
+        <button class="pill-btn next-step-btn" onclick="goTo3DTree()">下一步</button>
+    </div>
+</div>
+<div id="canvas-container" class="hidden"></div>
+
+<div id="control-panel" class="hidden">
+    <h2 class="intro-title">Inner Garden</h2>
+    <p class="intro-text">
+        你不需要马上找到答案。只需自然地说出或写下此刻浮现在脑海中的念头。<br>
+        树的脉络会带你看见自己的理由、情绪和方向。
+    </p>
+    <div class="input-group">
+        <textarea id="ai-input" placeholder="请在此写下你此刻浮现在脑海中的念头..."></textarea>
+        <button id="analyze-btn" onclick="analyzeAndGrow()">种下想法</button>
+    </div>
+    <div id="ai-loading" style="display: none; text-align: center; font-size: 13px; color: #888; margin-top: 20px;">让种子在土壤中沉淀，等待破土...</div>
+</div>
+
+<div id="vertical-guide" class="hidden">
+    <div class="guide-line"><span class="kw-trunk">触碰树干</span>，看看你的想法更偏向哪个选择。</div>
+    <div class="guide-line"><span class="kw-branch">触碰枝桠</span>，查看你关注的关键维度。</div>
+    <div class="guide-line"><span class="kw-leaf">触碰叶子</span>，回看你的经历、事实和信息来源。</div>
+    <div class="guide-line"><span class="kw-flower">触碰花朵</span>，理解这些想法背后的情绪。</div>
+</div>
+
+<div id="floating-tooltip" class="hidden"></div>
+<div id="scroll-hint" class="hidden">▼ 滑动查阅心智共鸣分析 ▼</div>
+
+<div id="analysis-section" class="hidden">
+    <h2 style="color: #fff; font-weight: 300; letter-spacing: 5px; margin-bottom: 40px;">心 智 共 鸣 分 析</h2>
+    <table class="resonance-table">
+        <thead>
+        <tr><th>解析维度</th><th>我的主观视角</th><th>朋友的观察视角</th><th>底层洞察</th></tr>
+        </thead>
+        <tbody>
+        <tr><td>核心优势</td><td>内在热爱</td><td>行为适应力</td><td>双栖能力</td></tr>
+        <tr><td>情绪体验</td><td>内隐焦虑</td><td>外显平静</td><td>积极偏见</td></tr>
+        <tr><td>人际压力</td><td>讨好型行为</td><td>外部期望</td><td>边界感缺失</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<button id="connect-btn" class="hidden" onclick="connectFriendGarden()">共鸣另一座花园</button>
+
+<div id="analysis-panel" class="hidden">
+    <div class="analysis-title">✨ 心智共鸣分析 ✨</div>
+    <div class="analysis-content">
+        <div class="analysis-column"><strong>你的侧重点</strong><br>更偏向自我价值的实现。</div>
+        <div class="analysis-column"><strong>朋友的侧重点</strong><br>体现出对外部连接与稳定性的关注。</div>
+    </div>
+</div>
+
+<script src="script.js"></script>
+<script src="sowing.js"></script>
+</body>
+</html>
